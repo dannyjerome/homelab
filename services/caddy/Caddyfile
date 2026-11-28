@@ -1,0 +1,49 @@
+*.home.dannyjerome.com {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+
+	@pihole_root {
+		host pihole.home.dannyjerome.com
+		path /
+	}
+	redir @pihole_root /admin/ 302
+
+	@pve host pve.home.dannyjerome.com
+	handle @pve {
+		reverse_proxy https://192.168.1.10:8006 {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	@pihole host pihole.home.dannyjerome.com
+	handle @pihole {
+		reverse_proxy 192.168.1.11:80
+	}
+
+	@grafana host grafana.home.dannyjerome.com
+	handle @grafana {
+		reverse_proxy 192.168.1.13:3000
+	}
+
+	@prometheus host prometheus.home.dannyjerome.com
+	handle @prometheus {
+		reverse_proxy 192.168.1.13:9090
+	}
+
+	@uptime host uptime.home.dannyjerome.com
+	handle @uptime {
+		reverse_proxy 192.168.1.13:3001
+	}
+
+	@caddy host caddy.home.dannyjerome.com
+	handle @caddy {
+		respond "Caddy reverse proxy is running" 200
+	}
+
+	handle {
+		respond "Unknown service" 404
+	}
+}
