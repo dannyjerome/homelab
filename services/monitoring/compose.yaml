@@ -37,6 +37,17 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
 
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    restart: unless-stopped
+    ports:
+      - "192.168.1.13:3002:3000"
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: home.dannyjerome.com,192.168.1.13:3002
+    volumes:
+      - ./homepage:/app/config
+
 volumes:
   uptime-kuma-data:
   prometheus-data:

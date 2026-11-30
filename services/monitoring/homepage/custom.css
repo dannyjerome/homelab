@@ -1,0 +1,29 @@
+
+/* Main dashboard background */
+body {
+    background: #0b1120;
+  }
+  
+  /* Service cards */
+  .service-card {
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 12px;
+    transition: border-color 150ms ease;
+  }
+  
+  .service-card:hover {
+    border-color: rgba(59, 130, 246, 0.65);
+  }
+  
+  /* Dashboard section headings */
+  .services-group h2 {
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+  
+  /* Metric values */
+  .service-card .text-theme-900,
+  .service-card .dark\:text-theme-100 {
+    font-variant-numeric: tabular-nums;
+  }
+  

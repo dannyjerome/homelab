@@ -1,0 +1,58 @@
+- Infrastructure:
+    - ProxMenux Monitor:
+        icon: si-proxmox
+        href: http://192.168.1.10:8008
+        description: Proxmox host monitoring
+        widget:
+          type: customapi
+          url: http://192.168.1.10:8008/api/system
+          refreshInterval: 10000
+          mappings:
+            - field: cpu_usage
+              label: CPU
+              format: number
+              suffix: "%"
+            - field: memory_usage
+              label: RAM
+              format: number
+              suffix: "%"
+            - field: temperature
+              label: Temperature
+              format: number
+              suffix: "°C"
+            - field: uptime
+              label: Uptime
+              format: text
+            - field: available_updates
+              label: Updates
+              format: number
+    - Proxmox:
+        icon: proxmox.png
+        href: https://pve.home.dannyjerome.com
+        description: Virtualization platform
+
+    - Pi-hole:
+        icon: pi-hole.png
+        href: https://pihole.home.dannyjerome.com
+        description: DNS and network-wide ad blocking
+
+    - Caddy:
+        icon: caddy.png
+        href: https://caddy.home.dannyjerome.com
+        description: Reverse proxy
+
+- Monitoring:
+    - Grafana:
+        icon: grafana.png
+        href: https://grafana.home.dannyjerome.com
+        description: Dashboards and visualization
+
+    - Prometheus:
+        icon: prometheus.png
+        href: https://prometheus.home.dannyjerome.com
+        description: Metrics collection
+
+    - Uptime Kuma:
+        icon: uptime-kuma.png
+        href: https://uptime.home.dannyjerome.com
+        description: Service availability monitoring

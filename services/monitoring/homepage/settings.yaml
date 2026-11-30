@@ -1,0 +1,29 @@
+
+---
+title: Homelab
+description: Infrastructure and Service Overview
+
+theme: dark
+color: slate
+
+headerStyle: boxedWidgets
+cardStyle: hairline
+blockStyle: refined
+font: plexData
+iconStyle: theme
+
+fullWidth: true
+maxGroupColumns: 6
+useEqualHeights: true
+disableCollapse: true
+statusStyle: dot
+
+hideVersion: true
+
+layout:
+  Infrastructure:
+    style: row
+    columns: 3
+  Monitoring:
+    style: row
+    columns: 3
