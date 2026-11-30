@@ -1,0 +1,85 @@
+---
+# This role manages Caddy's configuration only. It deliberately does not
+# install Caddy, because this host uses a custom build that includes the
+# Cloudflare DNS module. Install/upgrade Caddy separately.
+
+- name: Ensure the Cloudflare API token is defined in the vault
+  ansible.builtin.assert:
+    that:
+      - vault_cloudflare_api_token is defined
+      - vault_cloudflare_api_token | length > 0
+    fail_msg: >-
+      vault_cloudflare_api_token is missing or empty. Add it with
+      "ansible-vault edit ansible/inventory/production/group_vars/all/vault.yml".
+    quiet: true
+
+- name: Check that the Caddy binary is installed
+  ansible.builtin.stat:
+    path: "{{ caddy_binary }}"
+  register: caddy_binary_stat
+
+- name: Fail when Caddy is not installed
+  ansible.builtin.assert:
+    that:
+      - caddy_binary_stat.stat.exists
+      - caddy_binary_stat.stat.executable
+    fail_msg: >-
+      {{ caddy_binary }} was not found on {{ inventory_hostname }}.
+      Install Caddy with the Cloudflare DNS module before running this role.
+    quiet: true
+
+- name: Ensure the Caddy configuration directory exists
+  ansible.builtin.file:
+    path: "{{ caddy_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy the Cloudflare API token for Caddy
+  ansible.builtin.template:
+    src: caddy.env.j2
+    dest: "{{ caddy_env_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart Caddy
+
+- name: Ensure the Caddy systemd drop-in directory exists
+  ansible.builtin.file:
+    path: "{{ caddy_systemd_dropin_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy the systemd drop-in that loads the token file
+  ansible.builtin.template:
+    src: systemd-override.conf.j2
+    dest: "{{ caddy_systemd_dropin_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Caddy
+
+- name: Deploy and validate the Caddyfile
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: "{{ caddy_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+    validate: >-
+      {{ caddy_binary }} validate
+      --config %s
+      --adapter caddyfile
+      --envfile {{ caddy_env_file }}
+  notify: Reload Caddy
+
+- name: Ensure Caddy is enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ caddy_service_name }}"
+    enabled: true
+    state: started

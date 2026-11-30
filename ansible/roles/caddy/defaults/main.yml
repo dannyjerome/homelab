@@ -1,10 +1,39 @@
 ---
-# Caddy configuration paths
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+# Caddy's configuration directory and main configuration file on the target.
 caddy_config_dir: /etc/caddy
-caddy_config_file: /etc/caddy/Caddyfile
+caddy_config_file: "{{ caddy_config_dir }}/Caddyfile"
 
-# Caddy service settings
+# Role-owned environment file read by systemd before starting Caddy. It
+# contains the Cloudflare API token, so it must stay root-owned with 0600.
+# A dedicated path avoids clobbering a distro-managed /etc/default/caddy.
+caddy_env_file: "{{ caddy_config_dir }}/caddy.env"
+
+# systemd unit and binary installed by the Caddy package.
 caddy_service_name: caddy
+caddy_binary: /usr/bin/caddy
 
-# Caddy configuration source
-caddy_config_source: "{{ playbook_dir }}/../../services/caddy/Caddyfile"
+# Drop-in used to guarantee that systemd passes caddy_env_file to every
+# Caddy process (including the ExecReload command).
+caddy_systemd_dropin_dir: "/etc/systemd/system/{{ caddy_service_name }}.service.d"
+caddy_systemd_dropin_file: "{{ caddy_systemd_dropin_dir }}/10-ansible-env.conf"
+
+# ---------------------------------------------------------------------------
+# TLS / DNS
+# ---------------------------------------------------------------------------
+# Wildcard certificate for *.home.dannyjerome.com. Wildcards require the
+# DNS-01 challenge, which is why Caddy needs a Cloudflare API token.
+caddy_base_domain: home.dannyjerome.com
+caddy_tls_dns_provider: cloudflare
+caddy_cloudflare_api_token: "{{ vault_cloudflare_api_token }}"
+
+# ---------------------------------------------------------------------------
+# Upstream services
+# ---------------------------------------------------------------------------
+caddy_pihole_upstream: "192.168.1.11:80"
+caddy_proxmox_upstream: "https://192.168.1.10:8006"
+caddy_grafana_upstream: "192.168.1.13:3000"
+caddy_prometheus_upstream: "192.168.1.13:9090"
+caddy_uptime_upstream: "192.168.1.13:3001"

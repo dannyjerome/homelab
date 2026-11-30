@@ -1,0 +1,14 @@
+---
+# Restart, not reload: environment variables are read when the process
+# starts, so a token or systemd drop-in change needs a fresh process.
+- name: Restart Caddy
+  ansible.builtin.systemd_service:
+    name: "{{ caddy_service_name }}"
+    state: restarted
+    daemon_reload: true
+
+# A Caddyfile-only change is picked up gracefully through the admin API.
+- name: Reload Caddy
+  ansible.builtin.systemd_service:
+    name: "{{ caddy_service_name }}"
+    state: reloaded

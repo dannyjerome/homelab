@@ -1,0 +1,7 @@
+---
+- name: Deploy Caddy reverse proxy configuration
+  hosts: reverse_proxy
+  gather_facts: false
+
+  roles:
+    - caddy
