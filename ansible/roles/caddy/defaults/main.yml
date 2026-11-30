@@ -1,0 +1,10 @@
+---
+# Caddy configuration paths
+caddy_config_dir: /etc/caddy
+caddy_config_file: /etc/caddy/Caddyfile
+
+# Caddy service settings
+caddy_service_name: caddy
+
+# Caddy configuration source
+caddy_config_source: "{{ playbook_dir }}/../../services/caddy/Caddyfile"

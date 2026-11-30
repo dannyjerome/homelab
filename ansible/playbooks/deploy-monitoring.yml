@@ -1,0 +1,7 @@
+---
+- name: Deploy homelab monitoring stack
+  hosts: monitoring
+  gather_facts: false
+
+  roles:
+    - monitoring

@@ -1,0 +1,9 @@
+---
+- name: Apply monitoring stack
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - up
+      - -d
+    chdir: /opt/monitoring

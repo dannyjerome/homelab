@@ -1,0 +1,64 @@
+---
+- name: Ensure monitoring directory exists
+  ansible.builtin.file:
+    path: /opt/monitoring
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Ensure Homepage configuration directory exists
+  ansible.builtin.file:
+    path: /opt/monitoring/homepage
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy monitoring Compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../services/monitoring/compose.yaml"
+    dest: /opt/monitoring/compose.yaml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply monitoring stack
+
+- name: Deploy Prometheus configuration
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../services/monitoring/prometheus/prometheus.yml"
+    dest: /opt/monitoring/prometheus/prometheus.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply monitoring stack
+
+- name: Deploy Homepage configuration
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../services/monitoring/homepage/"
+    dest: /opt/monitoring/homepage/
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  notify: Apply monitoring stack
+
+- name: Deploy Grafana environment file
+  ansible.builtin.template:
+    src: env.j2
+    dest: /opt/monitoring/.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Apply monitoring stack
+
+- name: Validate Docker Compose configuration
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - config
+      - --quiet
+    chdir: /opt/monitoring
+  changed_when: false
