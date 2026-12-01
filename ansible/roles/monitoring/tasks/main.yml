@@ -41,7 +41,9 @@
     group: root
     mode: "0644"
     directory_mode: "0755"
-  notify: Apply monitoring stack
+  notify:
+    - Apply monitoring stack
+    - Restart Homepage
 
 - name: Deploy Grafana environment file
   ansible.builtin.template:

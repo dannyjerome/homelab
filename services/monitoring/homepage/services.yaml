@@ -17,15 +17,13 @@
               format: number
               suffix: "%"
             - field: temperature
-              label: Temperature
+              label: Temp
               format: number
               suffix: "°C"
-            - field: uptime
-              label: Uptime
-              format: text
             - field: available_updates
               label: Updates
               format: number
+
     - Proxmox:
         icon: proxmox.png
         href: https://pve.home.dannyjerome.com
@@ -41,6 +39,17 @@
         href: https://caddy.home.dannyjerome.com
         description: Reverse proxy
 
+- Media:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: https://jellyfin.home.dannyjerome.com
+        description: Movies, TV and music
+
+    - Immich:
+        icon: si-immich
+        href: https://immich.home.dannyjerome.com
+        description: Photo and video library
+
 - Monitoring:
     - Grafana:
         icon: grafana.png
@@ -48,7 +57,7 @@
         description: Dashboards and visualization
 
     - Prometheus:
-        icon: prometheus.png
+        icon: si-prometheus
         href: https://prometheus.home.dannyjerome.com
         description: Metrics collection
 

@@ -7,3 +7,15 @@
       - up
       - -d
     chdir: /opt/monitoring
+
+# Homepage reads its YAML config from the bind mount at startup. A plain
+# `compose up -d` leaves a running container untouched when only ./homepage
+# changed, so restart it explicitly to pick up settings/services/CSS changes.
+- name: Restart Homepage
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - restart
+      - homepage
+    chdir: /opt/monitoring

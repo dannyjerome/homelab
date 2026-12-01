@@ -1,29 +1,123 @@
+/* ---------------------------------------------------------------------------
+   Proxmox VE inspired theme
+   Dark charcoal panels, thin grey borders and the Proxmox orange accent.
+   Homepage loads this file after its compiled stylesheet, so these rules
+   override the matching theme utility classes.
+   --------------------------------------------------------------------------- */
 
-/* Main dashboard background */
-body {
-    background: #0b1120;
-  }
-  
-  /* Service cards */
-  .service-card {
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    border-radius: 12px;
-    transition: border-color 150ms ease;
-  }
-  
-  .service-card:hover {
-    border-color: rgba(59, 130, 246, 0.65);
-  }
-  
-  /* Dashboard section headings */
-  .services-group h2 {
-    font-weight: 600;
-    letter-spacing: 0.03em;
-  }
-  
-  /* Metric values */
-  .service-card .text-theme-900,
-  .service-card .dark\:text-theme-100 {
-    font-variant-numeric: tabular-nums;
-  }
-  
+:root {
+  --pve-bg: #1f1f1f;
+  --pve-panel: #2b2b2b;
+  --pve-panel-hover: #323232;
+  --pve-border: #444444;
+  --pve-border-soft: #383838;
+  --pve-text: #d7d7d7;
+  --pve-muted: #949494;
+  --pve-accent: #e57000;
+  --pve-accent-bright: #ff791a;
+}
+
+/* Homepage paints the theme background on #__next, not just <body>. */
+html.dark {
+  --bg-color: 31 31 31;
+}
+
+html,
+body,
+#__next {
+  background-color: var(--pve-bg) !important;
+  color: var(--pve-text);
+}
+
+/* Top information bar */
+#information-widgets {
+  background: linear-gradient(180deg, #2b2b2b 0%, #252525 100%);
+  border-bottom: 1px solid var(--pve-border) !important;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+#information-widgets .resource-value {
+  color: var(--pve-accent-bright) !important;
+}
+
+/* Group headings, styled like Proxmox panel titles */
+.service-group-name,
+.bookmark-group-name {
+  color: var(--pve-text) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--pve-border);
+  padding-bottom: 0.4rem;
+}
+
+.service-group-name::before,
+.bookmark-group-name::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 0.75rem;
+  margin-right: 0.45rem;
+  vertical-align: -1px;
+  background: var(--pve-accent);
+}
+
+/* Service panels */
+.service-card {
+  background-color: var(--pve-panel) !important;
+  border: 1px solid var(--pve-border) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+
+.service-card:hover {
+  background-color: var(--pve-panel-hover) !important;
+  border-color: var(--pve-accent) !important;
+}
+
+.service-card:hover .service-name {
+  color: var(--pve-accent-bright) !important;
+}
+
+.service-name {
+  color: var(--pve-text) !important;
+  font-weight: 600;
+}
+
+.service-description {
+  color: var(--pve-muted) !important;
+}
+
+/* Widget metric blocks */
+.service-block {
+  border-top: 1px solid var(--pve-border-soft);
+  padding-top: 0.35rem;
+}
+
+.service-block-label {
+  color: var(--pve-muted) !important;
+  font-size: 0.62rem !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.service-block-value {
+  color: #f0f0f0 !important;
+  font-weight: 600 !important;
+}
+
+/* Links and scrollbars */
+a,
+a:visited {
+  color: inherit;
+}
+
+a:hover {
+  color: var(--pve-accent-bright);
+}
+
+* {
+  scrollbar-color: #4a4a4a #1f1f1f;
+}

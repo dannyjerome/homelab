@@ -1,12 +1,12 @@
-
 ---
 title: Homelab
-description: Infrastructure and Service Overview
+description: Infrastructure and service overview
 
+# Proxmox VE inspired look: dark panels, orange accent, compact data font.
 theme: dark
-color: slate
+color: orange
 
-headerStyle: boxedWidgets
+headerStyle: boxed
 cardStyle: hairline
 blockStyle: refined
 font: plexData
@@ -23,7 +23,10 @@ hideVersion: true
 layout:
   Infrastructure:
     style: row
-    columns: 3
+    columns: 4
+  Media:
+    style: row
+    columns: 2
   Monitoring:
     style: row
     columns: 3
