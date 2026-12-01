@@ -1,0 +1,226 @@
+---
+# This role makes Pi-hole authoritative for the internal reverse-proxy zone by
+# deploying one dnsmasq drop-in file. It deliberately does not install Pi-hole.
+#
+# The only pihole.toml setting it changes is misc.etc_dnsmasq_d, through the v6
+# command line. That command returns success even when the file write fails
+# (FTL ignores writeFTLtoml()'s return value), so every change is read back and
+# asserted rather than trusted.
+
+- name: Ensure the dnsmasq drop-in directory exists
+  ansible.builtin.file:
+    path: "{{ pihole_dnsmasq_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Enabling misc.etc_dnsmasq_d makes Pi-hole load every *.conf in this
+# directory, so anything already sitting here would become active. Refuse to
+# proceed unless this role's file is the only one.
+- name: List configuration files that would become active
+  ansible.builtin.find:
+    paths: "{{ pihole_dnsmasq_dir }}"
+    patterns: "*.conf"
+    file_type: file
+    recurse: false
+  register: pihole_dnsmasq_existing
+  check_mode: false
+
+- name: Fail when unexpected dnsmasq files would be activated
+  ansible.builtin.assert:
+    that:
+      - >-
+        (pihole_dnsmasq_existing.files
+         | map(attribute='path')
+         | list
+         | difference([pihole_zone_conf])
+         | length) == 0
+    fail_msg: >-
+      {{ pihole_dnsmasq_dir }} already contains files that are currently
+      ignored because misc.etc_dnsmasq_d is false. Enabling it would load
+      them: {{ pihole_dnsmasq_existing.files | map(attribute='path') | list }}.
+      Review or remove them before running this role.
+    quiet: true
+
+- name: Deploy the local DNS zone drop-in
+  ansible.builtin.template:
+    src: zone.conf.j2
+    dest: "{{ pihole_zone_conf }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Pi-hole FTL
+
+# ---------------------------------------------------------------------------
+# pihole.toml: misc.readOnly must be off, or API/CLI writes are silently
+# dropped (the CLI still exits 0 and prints the value it would have set).
+# ---------------------------------------------------------------------------
+- name: Read whether the Pi-hole configuration is read-only
+  ansible.builtin.command:
+    argv:
+      - pihole-FTL
+      - --config
+      - misc.readOnly
+  register: pihole_read_only_raw
+  changed_when: false
+  check_mode: false
+
+- name: Fail when Pi-hole is in read-only configuration mode
+  ansible.builtin.assert:
+    that:
+      - (pihole_read_only_raw.stdout | trim) == 'false'
+    fail_msg: >-
+      misc.readOnly is {{ pihole_read_only_raw.stdout | trim }}, so Pi-hole
+      ignores API and CLI changes, including misc.etc_dnsmasq_d. Set
+      "readOnly = false" under [misc] in /etc/pihole/pihole.toml first.
+    quiet: true
+
+# ---------------------------------------------------------------------------
+# pihole.toml: misc.etc_dnsmasq_d
+# ---------------------------------------------------------------------------
+- name: Read whether Pi-hole loads /etc/dnsmasq.d
+  ansible.builtin.command:
+    argv:
+      - pihole-FTL
+      - --config
+      - misc.etc_dnsmasq_d
+  register: pihole_etc_dnsmasq_d_raw
+  changed_when: false
+  check_mode: false
+
+- name: Fail when the drop-in setting is not a boolean
+  ansible.builtin.assert:
+    that:
+      - (pihole_etc_dnsmasq_d_raw.stdout | trim) in ['true', 'false']
+    fail_msg: >-
+      "pihole-FTL --config misc.etc_dnsmasq_d" returned
+      {{ pihole_etc_dnsmasq_d_raw.stdout | default('') | quote }}. This role
+      expects Pi-hole v6 or newer.
+    quiet: true
+
+- name: Show the setting change that check mode would make
+  ansible.builtin.debug:
+    msg: >-
+      misc.etc_dnsmasq_d is currently
+      {{ pihole_etc_dnsmasq_d_raw.stdout | trim }} and would be set to true.
+  when:
+    - ansible_check_mode
+    - (pihole_etc_dnsmasq_d_raw.stdout | trim) != 'true'
+
+- name: Enable loading of /etc/dnsmasq.d in Pi-hole
+  ansible.builtin.command:
+    argv:
+      - pihole-FTL
+      - --config
+      - misc.etc_dnsmasq_d
+      - "true"
+  when: (pihole_etc_dnsmasq_d_raw.stdout | trim) != 'true'
+  changed_when: true
+  notify: Restart Pi-hole FTL
+
+# The set command exits 0 even when the write does not stick, so prove it.
+- name: Read back the drop-in setting
+  ansible.builtin.command:
+    argv:
+      - pihole-FTL
+      - --config
+      - misc.etc_dnsmasq_d
+  register: pihole_etc_dnsmasq_d_after
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Fail when Pi-hole did not keep the drop-in setting
+  ansible.builtin.assert:
+    that:
+      - (pihole_etc_dnsmasq_d_after.stdout | trim) == 'true'
+    fail_msg: >-
+      misc.etc_dnsmasq_d was set to true but Pi-hole still reports
+      "{{ pihole_etc_dnsmasq_d_after.stdout | trim }}". The write to
+      /etc/pihole/pihole.toml is not taking effect. Check for a read-only
+      mount or the immutable flag (lsattr), file permissions, and
+      misc.readOnly.
+    quiet: true
+  when: not ansible_check_mode
+
+# ---------------------------------------------------------------------------
+# FTL only regenerates /etc/pihole/dnsmasq.conf when a dnsmasq setting
+# changes, not on plain startup. A true setting with a missing include would
+# otherwise stay broken across restarts, so force a regeneration when needed.
+# ---------------------------------------------------------------------------
+- name: Check whether the generated dnsmasq config includes the drop-in directory
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -q
+      - "^conf-dir={{ pihole_dnsmasq_dir }}"
+      - /etc/pihole/dnsmasq.conf
+  register: pihole_confdir_before
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Force the dnsmasq config to be regenerated
+  ansible.builtin.command:
+    argv:
+      - pihole-FTL
+      - --config
+      - misc.etc_dnsmasq_d
+      - "false"
+  when:
+    - not ansible_check_mode
+    - pihole_confdir_before.rc != 0
+  changed_when: true
+
+- name: Re-enable the include so regeneration writes it
+  ansible.builtin.command:
+    argv:
+      - pihole-FTL
+      - --config
+      - misc.etc_dnsmasq_d
+      - "true"
+  when:
+    - not ansible_check_mode
+    - pihole_confdir_before.rc != 0
+  changed_when: true
+  notify: Restart Pi-hole FTL
+
+- name: Apply queued restarts before verifying
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify Pi-hole FTL is running
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - "{{ pihole_service_name }}"
+  register: pihole_ftl_active
+  changed_when: false
+  check_mode: false
+  failed_when: (pihole_ftl_active.stdout | trim) != 'active'
+
+- name: Re-check the generated dnsmasq include
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -q
+      - "^conf-dir={{ pihole_dnsmasq_dir }}"
+      - /etc/pihole/dnsmasq.conf
+  register: pihole_confdir_after
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Fail when the drop-in directory is still not included
+  ansible.builtin.assert:
+    that: pihole_confdir_after.rc == 0
+    fail_msg: >-
+      /etc/pihole/dnsmasq.conf does not contain
+      "conf-dir={{ pihole_dnsmasq_dir }}", so the zone drop-in is ignored.
+      misc.etc_dnsmasq_d reads
+      "{{ pihole_etc_dnsmasq_d_after.stdout | default('unknown') | trim }}".
+      Check that {{ pihole_dnsmasq_dir }} exists and that the drop-in file
+      {{ pihole_zone_conf }} is readable by the pihole user.
+    quiet: true
+  when: not ansible_check_mode

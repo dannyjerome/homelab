@@ -1,0 +1,47 @@
+---
+# ---------------------------------------------------------------------------
+# Local DNS zone
+# ---------------------------------------------------------------------------
+# The internal zone served by Pi-hole. This must match caddy_base_domain so
+# that DNS and the *.home.dannyjerome.com certificate describe the same
+# namespace: a name under this domain is served by Caddy, and TLS already
+# vouches for all of it.
+pihole_local_zone: home.dannyjerome.com
+
+# Every name in the zone resolves to the reverse proxy. Caddy decides which
+# names actually have a site; anything else hits its default 404 handler.
+# This is caddy01's address.
+pihole_local_zone_target: 192.168.1.12
+
+# ---------------------------------------------------------------------------
+# Service
+# ---------------------------------------------------------------------------
+# systemd unit started by the Pi-hole v6 package.
+pihole_service_name: pihole-FTL
+
+# ---------------------------------------------------------------------------
+# dnsmasq drop-in
+# ---------------------------------------------------------------------------
+# Pi-hole v6 only reads /etc/dnsmasq.d when misc.etc_dnsmasq_d is true (the
+# default is false). When enabled it adds `conf-dir=/etc/dnsmasq.d,*.conf` to
+# its generated config, so every *.conf file in this directory is loaded.
+# The role refuses to enable the setting if anything other than this file
+# would become active.
+pihole_dnsmasq_dir: /etc/dnsmasq.d
+pihole_zone_conf: "{{ pihole_dnsmasq_dir }}/99-homelab-zone.conf"
+
+#   address=/zone/ip
+#     Answers A queries for the zone and every name below it. Domain matching
+#     is on complete labels, so this covers jellyfin.home..., a.b.home..., etc.
+#
+#   local=/zone/
+#     Never forward any other query type for the zone upstream. Needed because
+#     since dnsmasq 2.86, `address=` only answers the matching record type and
+#     sends AAAA/HTTPS queries to upstream servers, which would leak them to
+#     public DNS.
+#
+# Individual records in Pi-hole's Local DNS Records (dns.hosts) still win, so
+# this is the zone default rather than a cage.
+pihole_zone_lines:
+  - "address=/{{ pihole_local_zone }}/{{ pihole_local_zone_target }}"
+  - "local=/{{ pihole_local_zone }}/"

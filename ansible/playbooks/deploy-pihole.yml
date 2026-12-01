@@ -1,0 +1,7 @@
+---
+- name: Deploy Pi-hole local DNS configuration
+  hosts: dns
+  gather_facts: false
+
+  roles:
+    - pihole

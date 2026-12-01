@@ -1,0 +1,8 @@
+---
+# dnsmasq options are read when FTL starts, so a new drop-in file or a change
+# to misc.etc_dnsmasq_d needs a restart. This is a DNS blip of roughly a
+# second, and only runs when something actually changed.
+- name: Restart Pi-hole FTL
+  ansible.builtin.systemd_service:
+    name: "{{ pihole_service_name }}"
+    state: restarted
