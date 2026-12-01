@@ -6,19 +6,20 @@
 caddy_config_dir: /etc/caddy
 caddy_config_file: "{{ caddy_config_dir }}/Caddyfile"
 
-# Role-owned environment file read by systemd before starting Caddy. It
-# contains the Cloudflare API token, so it must stay root-owned with 0600.
-# A dedicated path avoids clobbering a distro-managed /etc/default/caddy.
-caddy_env_file: "{{ caddy_config_dir }}/caddy.env"
+# Environment file read by systemd before starting Caddy. This is the path
+# already used by caddy01's systemd drop-in. It contains the Cloudflare API
+# token, so it must stay root-owned with mode 0600.
+caddy_env_file: "{{ caddy_config_dir }}/cloudflare.env"
 
 # systemd unit and binary installed by the Caddy package.
 caddy_service_name: caddy
 caddy_binary: /usr/bin/caddy
 
-# Drop-in used to guarantee that systemd passes caddy_env_file to every
-# Caddy process (including the ExecReload command).
+# Drop-in that loads the token file into every Caddy process (including the
+# ExecReload command) and removes --environ from ExecStart. --environ prints
+# the process environment to the journal, which would expose CF_API_TOKEN.
 caddy_systemd_dropin_dir: "/etc/systemd/system/{{ caddy_service_name }}.service.d"
-caddy_systemd_dropin_file: "{{ caddy_systemd_dropin_dir }}/10-ansible-env.conf"
+caddy_systemd_dropin_file: "{{ caddy_systemd_dropin_dir }}/cloudflare.conf"
 
 # ---------------------------------------------------------------------------
 # TLS / DNS

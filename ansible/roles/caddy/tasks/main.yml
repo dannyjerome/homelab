@@ -54,13 +54,14 @@
     group: root
     mode: "0755"
 
-- name: Deploy the systemd drop-in that loads the token file
+- name: Deploy the systemd drop-in (token file, no --environ)
   ansible.builtin.template:
     src: systemd-override.conf.j2
     dest: "{{ caddy_systemd_dropin_file }}"
     owner: root
     group: root
     mode: "0644"
+    backup: true
   notify: Restart Caddy
 
 - name: Deploy and validate the Caddyfile
