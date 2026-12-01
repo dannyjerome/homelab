@@ -40,6 +40,11 @@
 		reverse_proxy {{ caddy_uptime_upstream }}
 	}
 
+	@homepage host myhome.{{ caddy_base_domain }}
+	handle @homepage {
+		reverse_proxy {{ caddy_homepage_upstream }}
+	}
+
 	@jellyfin host jellyfin.{{ caddy_base_domain }}
 	handle @jellyfin {
 		reverse_proxy {{ caddy_jellyfin_upstream }}
