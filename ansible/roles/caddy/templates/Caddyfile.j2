@@ -40,6 +40,16 @@
 		reverse_proxy {{ caddy_uptime_upstream }}
 	}
 
+	@jellyfin host jellyfin.{{ caddy_base_domain }}
+	handle @jellyfin {
+		reverse_proxy {{ caddy_jellyfin_upstream }}
+	}
+
+	@immich host immich.{{ caddy_base_domain }}
+	handle @immich {
+		reverse_proxy {{ caddy_immich_upstream }}
+	}
+
 	@caddy host caddy.{{ caddy_base_domain }}
 	handle @caddy {
 		respond "Caddy reverse proxy is running" 200
